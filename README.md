@@ -1,0 +1,37 @@
+# ⚡️ Smart Energy Monitor (ESP8266 + ACS712 + MQTT + OTA)
+
+โครงการนี้เป็น **มินิโปรเจกต์ IoT** สำหรับตรวจวัดกระแสไฟฟ้าแบบเรียลไทม์โดยใช้โมดูล **ACS712**  
+สามารถ **เปิด/ปิดรีเลย์จากเว็บหรือ MQTT**, แสดงค่ากระแส/พลังงานบน **LCD**,  
+และส่งข้อมูลไปยัง **PHP Dashboard / Firebase / Discord** ได้แบบอัตโนมัติ
+
+---
+
+## 🧩 คุณสมบัติหลัก (Main Features)
+
+- 🔌 **วัดกระแสไฟ (AC/DC)** ด้วยเซนเซอร์ ACS712-20A
+- 📟 แสดงสถานะและค่ากระแสแบบเรียลไทม์บนจอ **LCD I2C**
+- ☁️ ส่งข้อมูลผ่าน **MQTT (broker.emqx.io)** และบันทึกเข้า **PHP Server**
+- 🔁 **Relay Control** (Active-LOW) สั่งเปิด/ปิดจาก MQTT หรือเว็บแดชบอร์ด
+- 🕒 **NTP Time Sync** แสดงเวลา Timestamp แม่นยำ
+- 🌐 **WiFiManager** ตั้งค่า Wi-Fi ผ่านหน้าเว็บ Portal ได้
+- 🔄 **OTA Update ผ่าน MQTT URL** (ESP8266httpUpdate)
+- 🔔 แจ้งเตือนเหตุการณ์ผ่าน **Discord Webhook**
+- 🛠️ ระบบ **Watchdog** ตรวจ Wi-Fi และ MQTT หลุด → รีบูตอัตโนมัติ
+
+---
+
+## 🧠 การทำงานของระบบ
+
+1. ESP8266 เริ่มทำงาน → เปิด WiFiManager หากยังไม่มี Wi-Fi  
+2. เมื่อเชื่อมต่อสำเร็จ → ซิงค์เวลา NTP → ต่อ MQTT Broker  
+3. อ่านค่ากระแสจาก **ACS712** ที่ขา A0 ทุก ๆ 5 วินาที  
+4. คำนวณค่า RMS และ Apparent Power (VA)  
+5. แสดงค่าบน LCD และส่งข้อมูลเป็น JSON ไปยัง:
+   - MQTT Topic: `moodeng`
+   - PHP API: `mqtt_to_firebase.php`
+6. สามารถสั่งงานผ่าน MQTT:
+   ```json
+   {"relay":"ON"}      // เปิดรีเลย์
+   {"relay":"OFF"}     // ปิดรีเลย์
+   {"cmd":"REBOOT"}    // รีบูตบอร์ด
+   {"cmd":"OTA","url":"https://.../firmware.bin"} // OTA อัปเดตเฟิร์มแวร์
